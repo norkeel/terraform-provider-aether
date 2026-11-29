@@ -13,13 +13,13 @@ import (
 	"github.com/hashicorp/terraform-plugin-framework/path"
 	"github.com/hashicorp/terraform-plugin-framework/types"
 
-	"github.com/plane-shift/terraform-provider-aether/internal/client"
-	"github.com/plane-shift/terraform-provider-aether/internal/provider/apierr"
+	"github.com/norkeel/terraform-provider-norkeel/internal/client"
+	"github.com/norkeel/terraform-provider-norkeel/internal/provider/apierr"
 )
 
 var _ datasource.DataSourceWithConfigure = &invoicesDataSource{}
 
-// NewInvoicesDataSource is aether_invoices (T14-11).
+// NewInvoicesDataSource is norkeel_invoices (T14-11).
 func NewInvoicesDataSource() datasource.DataSource { return &invoicesDataSource{} }
 
 type invoicesDataSource struct{ pd *providerData }

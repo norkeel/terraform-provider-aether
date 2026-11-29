@@ -262,7 +262,7 @@ func TestInvoicesListPage2CursorIsWrong(t *testing.T) {
 // SetRepeatingInvoiceCursor (ruling T14-15 support): the forced cursor is
 // served as next_cursor even though the seeded list is a single invoice and
 // would naturally end there - the "always answers the same next_cursor" fake
-// behaviour a provider-level test uses to prove aether_invoices' collectAll
+// behaviour a provider-level test uses to prove norkeel_invoices' collectAll
 // pager fails loud on a repeated cursor instead of looping or truncating.
 func TestInvoicesListRepeatingCursorOverridesNaturalEnd(t *testing.T) {
 	s := newClusterFake(t)

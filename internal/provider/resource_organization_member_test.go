@@ -12,10 +12,10 @@ import (
 	"github.com/hashicorp/terraform-plugin-testing/plancheck"
 	"github.com/hashicorp/terraform-plugin-testing/terraform"
 
-	"github.com/plane-shift/terraform-provider-aether/internal/provider/fakeapi"
+	"github.com/norkeel/terraform-provider-norkeel/internal/provider/fakeapi"
 )
 
-// These tests drive aether_organization_member through a real terraform (or
+// These tests drive norkeel_organization_member through a real terraform (or
 // tofu) binary against the in-process fake (fakeapi/members.go), under the
 // controller rulings T9-1..T9-4, T9-9 and T9-10 of task-9-brief-amended.md.
 //
@@ -29,18 +29,18 @@ import (
 // TestMemberResource_DeletingTheLastOwnerIsRefused...).
 //
 // Symbols the coder provides: NewOrganizationMemberResource (type name
-// aether_organization_member), registered in provider.go.
+// norkeel_organization_member), registered in provider.go.
 
 const (
-	memberResource = "aether_organization_member.m"
+	memberResource = "norkeel_organization_member.m"
 	membersListRE  = `/members$`
 	memberOneRE    = `/members/[^/]+$`
 )
 
 func memberHCL(email, role string) string {
 	return fmt.Sprintf(`
-provider "aether" {}
-resource "aether_organization_member" "m" {
+provider "norkeel" {}
+resource "norkeel_organization_member" "m" {
   email = %q
   role  = %q
 }

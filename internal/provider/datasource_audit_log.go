@@ -15,13 +15,13 @@ import (
 	"github.com/hashicorp/terraform-plugin-framework/schema/validator"
 	"github.com/hashicorp/terraform-plugin-framework/types"
 
-	"github.com/plane-shift/terraform-provider-aether/internal/client"
-	"github.com/plane-shift/terraform-provider-aether/internal/provider/apierr"
+	"github.com/norkeel/terraform-provider-norkeel/internal/client"
+	"github.com/norkeel/terraform-provider-norkeel/internal/provider/apierr"
 )
 
 var _ datasource.DataSourceWithConfigure = &auditLogDataSource{}
 
-// NewAuditLogDataSource is aether_audit_log (T14-8).
+// NewAuditLogDataSource is norkeel_audit_log (T14-8).
 func NewAuditLogDataSource() datasource.DataSource { return &auditLogDataSource{} }
 
 type auditLogDataSource struct{ pd *providerData }

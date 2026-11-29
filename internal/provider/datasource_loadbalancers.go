@@ -13,7 +13,7 @@ import (
 	"github.com/hashicorp/terraform-plugin-framework/schema/validator"
 	"github.com/hashicorp/terraform-plugin-framework/types"
 
-	"github.com/plane-shift/terraform-provider-aether/internal/provider/apierr"
+	"github.com/norkeel/terraform-provider-norkeel/internal/provider/apierr"
 )
 
 // noItemsSummary is the summary of the diagnostic for a 200 whose body is
@@ -22,7 +22,7 @@ const noItemsSummary = `Norkeel API answered 200 with JSON that has no "items" l
 
 var _ datasource.DataSourceWithConfigure = &loadBalancersDataSource{}
 
-// NewLoadBalancersDataSource returns data.aether_loadbalancers.
+// NewLoadBalancersDataSource returns data.norkeel_loadbalancers.
 func NewLoadBalancersDataSource() datasource.DataSource { return &loadBalancersDataSource{} }
 
 type loadBalancersDataSource struct{ pd *providerData }

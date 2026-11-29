@@ -5,7 +5,7 @@ import (
 
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
 
-	"github.com/plane-shift/terraform-provider-aether/internal/provider/fakeapi"
+	"github.com/norkeel/terraform-provider-norkeel/internal/provider/fakeapi"
 )
 
 // Expected coder symbol: NewLoadBalancersDataSource (datasource_loadbalancers.go).
@@ -15,13 +15,13 @@ import (
 // assertions fail on empty strings instead of the seeded values.
 
 func loadBalancersDataSourceHCL(clusterID string) string {
-	return dsProviderBlock + `data "aether_loadbalancers" "lb" {
+	return dsProviderBlock + `data "norkeel_loadbalancers" "lb" {
   cluster_id = "` + clusterID + `"
 }`
 }
 
 // L1. Fails today (RED) with "does not support data source
-// \"aether_loadbalancers\"". Once implemented, fails against a wrong
+// \"norkeel_loadbalancers\"". Once implemented, fails against a wrong
 // implementation if the stale OA/CG fields (service_name/namespace/
 // external_ip/dns_name/ports) leak into the schema instead of the real
 // {ip,purpose,service_ref,allocated_at}, or if a cp_lb item's null
@@ -41,14 +41,14 @@ func TestDataSourceLoadBalancers_DecodesTheRealShape(t *testing.T) {
 		Steps: []resource.TestStep{{
 			Config: loadBalancersDataSourceHCL(cid),
 			Check: resource.ComposeTestCheckFunc(
-				resource.TestCheckResourceAttr("data.aether_loadbalancers.lb", "loadbalancers.#", "2"),
-				resource.TestCheckResourceAttr("data.aether_loadbalancers.lb", "loadbalancers.0.ip", "203.0.113.10"),
-				resource.TestCheckResourceAttr("data.aether_loadbalancers.lb", "loadbalancers.0.purpose", "cp_lb"),
-				resource.TestCheckNoResourceAttr("data.aether_loadbalancers.lb", "loadbalancers.0.service_ref"),
-				resource.TestCheckResourceAttr("data.aether_loadbalancers.lb", "loadbalancers.1.ip", "203.0.113.20"),
-				resource.TestCheckResourceAttr("data.aether_loadbalancers.lb", "loadbalancers.1.purpose", "ccm_lb"),
-				resource.TestCheckResourceAttr("data.aether_loadbalancers.lb", "loadbalancers.1.service_ref", uid),
-				resource.TestCheckResourceAttr("data.aether_loadbalancers.lb", "loadbalancers.1.allocated_at", allocated),
+				resource.TestCheckResourceAttr("data.norkeel_loadbalancers.lb", "loadbalancers.#", "2"),
+				resource.TestCheckResourceAttr("data.norkeel_loadbalancers.lb", "loadbalancers.0.ip", "203.0.113.10"),
+				resource.TestCheckResourceAttr("data.norkeel_loadbalancers.lb", "loadbalancers.0.purpose", "cp_lb"),
+				resource.TestCheckNoResourceAttr("data.norkeel_loadbalancers.lb", "loadbalancers.0.service_ref"),
+				resource.TestCheckResourceAttr("data.norkeel_loadbalancers.lb", "loadbalancers.1.ip", "203.0.113.20"),
+				resource.TestCheckResourceAttr("data.norkeel_loadbalancers.lb", "loadbalancers.1.purpose", "ccm_lb"),
+				resource.TestCheckResourceAttr("data.norkeel_loadbalancers.lb", "loadbalancers.1.service_ref", uid),
+				resource.TestCheckResourceAttr("data.norkeel_loadbalancers.lb", "loadbalancers.1.allocated_at", allocated),
 			),
 		}},
 	})
@@ -94,7 +94,7 @@ func TestDataSourceLoadBalancers_UnseededIsAnEmptyList(t *testing.T) {
 		ProtoV6ProviderFactories: factories(),
 		Steps: []resource.TestStep{{
 			Config: loadBalancersDataSourceHCL(cid),
-			Check:  resource.TestCheckResourceAttr("data.aether_loadbalancers.lb", "loadbalancers.#", "0"),
+			Check:  resource.TestCheckResourceAttr("data.norkeel_loadbalancers.lb", "loadbalancers.#", "0"),
 		}},
 	})
 }

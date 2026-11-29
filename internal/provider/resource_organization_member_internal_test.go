@@ -1,6 +1,6 @@
 package provider
 
-// Pins the user-facing descriptions of aether_organization_member that
+// Pins the user-facing descriptions of norkeel_organization_member that
 // black-box tests cannot reach (plugin-testing v1.16.0 exposes no schema).
 // Named Test_... so `-run organizationMember` matches (Go only treats a name
 // as a test if the character after "Test" is not a lowercase letter).

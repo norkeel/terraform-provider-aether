@@ -5,11 +5,11 @@ description: Manage Norkeel Kubernetes clusters, access and registry with Terraf
 
 # Norkeel Provider
 
-~> **This provider has moved to `norkeel/norkeel`.** `plane-shift/aether` gets no new releases after 0.1.1 and stays installable. Moving recreates nothing; follow the [migration guide](https://registry.terraform.io/providers/norkeel/norkeel/latest/docs/guides/migrating-from-plane-shift-aether).
-
 Works with Terraform 1.5+ and OpenTofu 1.6+.
 
-**Terraform vs OpenTofu:** this release line (0.1.x) is published under the same address, `plane-shift/aether`, on both the Terraform Registry and the OpenTofu Registry, and behaves identically on both engines. Use `terraform` or `tofu` for every command shown in these docs.
+-> **Formerly `plane-shift/aether`.** Versions 0.1.x were published as `plane-shift/aether` with resources named `aether_*`. To move a configuration and its state without recreating anything, follow [Migrating from plane-shift/aether](guides/migrating-from-plane-shift-aether).
+
+**Terraform vs OpenTofu:** the provider is published under the same address, `norkeel/norkeel`, on both the Terraform Registry and the OpenTofu Registry, and behaves identically on both engines. Use `terraform` or `tofu` for every command shown in these docs.
 
 ## Prerequisite: an API token
 
@@ -31,7 +31,7 @@ An API token is not tied to the member who created it: removing that member, or 
 
 ## Endpoint
 
-The `endpoint` attribute (or `AETHER_ENDPOINT`) selects the API. It defaults to production, `https://api.norkeel.com`; use `https://dev.api.norkeel.com` for the dev environment.
+The `endpoint` attribute (or `NORKEEL_ENDPOINT`) selects the API. It defaults to production, `https://api.norkeel.com`; use `https://dev.api.norkeel.com` for the dev environment.
 
 ## Service status
 
@@ -46,9 +46,9 @@ The state stores the cluster kubeconfig, registry robot secrets, the registry's 
 
 ### Optional
 
-- `api_token` (String, Sensitive) API token created in the Bridge (`norkeel_…`; tokens created before the rename start with `aether_` and keep working). Falls back to `AETHER_API_TOKEN`.
-- `endpoint` (String) API base URL. Defaults to `https://api.norkeel.com`; falls back to `AETHER_ENDPOINT`. Must be `https`, or `http` with a loopback host (`localhost` or a loopback IP) — the API token is sent on every request, so plain `http` to any other host is refused rather than leaking the credential in cleartext.
-- `organization_id` (String) Organization the token belongs to. Optional: resolved automatically when the token sees exactly one organization. Falls back to `AETHER_ORGANIZATION_ID`.
+- `api_token` (String, Sensitive) API token created in the Bridge (`norkeel_…`; tokens created before the rename start with `aether_` and keep working). Falls back to `NORKEEL_API_TOKEN` (or `AETHER_API_TOKEN`).
+- `endpoint` (String) API base URL. Defaults to `https://api.norkeel.com`; falls back to `NORKEEL_ENDPOINT` (or `AETHER_ENDPOINT`). Must be `https`, or `http` with a loopback host (`localhost` or a loopback IP) — the API token is sent on every request, so plain `http` to any other host is refused rather than leaking the credential in cleartext.
+- `organization_id` (String) Organization the token belongs to. Optional: resolved automatically when the token sees exactly one organization. Falls back to `NORKEEL_ORGANIZATION_ID` (or `AETHER_ORGANIZATION_ID`).
 
 ## Example
 
@@ -56,23 +56,23 @@ The state stores the cluster kubeconfig, registry robot secrets, the registry's 
 terraform {
   required_version = ">= 1.5" # OpenTofu >= 1.6 works the same way
   required_providers {
-    aether = {
-      source  = "plane-shift/aether"
-      version = "~> 0.1"
+    norkeel = {
+      source  = "norkeel/norkeel"
+      version = "~> 0.2"
     }
   }
 }
 
-variable "aether_api_token" {
+variable "norkeel_api_token" {
   type      = string
   sensitive = true
-  default   = null # unset here so the provider falls back to AETHER_API_TOKEN
+  default   = null # unset here so the provider falls back to NORKEEL_API_TOKEN
 }
 
 # Create an API token in the Bridge first (Settings → API Tokens). Role: Admin (the default).
-provider "aether" {
-  api_token = var.aether_api_token # or AETHER_API_TOKEN
+provider "norkeel" {
+  api_token = var.norkeel_api_token # or NORKEEL_API_TOKEN
   # endpoint defaults to https://api.norkeel.com (production);
-  # use https://dev.api.norkeel.com for the dev environment (or AETHER_ENDPOINT).
+  # use https://dev.api.norkeel.com for the dev environment (or NORKEEL_ENDPOINT).
 }
 ```

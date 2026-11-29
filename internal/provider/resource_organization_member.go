@@ -17,13 +17,14 @@ import (
 	"github.com/hashicorp/terraform-plugin-framework/schema/validator"
 	"github.com/hashicorp/terraform-plugin-framework/types"
 
-	"github.com/plane-shift/terraform-provider-aether/internal/client"
+	"github.com/norkeel/terraform-provider-norkeel/internal/client"
 )
 
 var (
 	_ resource.Resource                = &organizationMemberResource{}
 	_ resource.ResourceWithConfigure   = &organizationMemberResource{}
 	_ resource.ResourceWithImportState = &organizationMemberResource{}
+	_ resource.ResourceWithMoveState   = &organizationMemberResource{}
 )
 
 // memberListPageSize is the page size of the last-owner guard's member list
@@ -40,8 +41,13 @@ const memberListMaxPages = 100
 // before any DELETE is sent, and against an API that does not refuse it.
 const lastOwnerRefusal = "refusing to remove the last owner: the organization would become unmanageable (roles and deletion need an owner login)"
 
-// NewOrganizationMemberResource returns the aether_organization_member resource.
+// NewOrganizationMemberResource returns the norkeel_organization_member resource.
 func NewOrganizationMemberResource() resource.Resource { return &organizationMemberResource{} }
+
+// MoveState accepts `moved` blocks from the plane-shift/aether name.
+func (r *organizationMemberResource) MoveState(ctx context.Context) []resource.StateMover {
+	return movedFromAether(ctx, r)
+}
 
 // organizationMemberResource manages one membership of the provider's
 // organization. There is no in-place update: the API refuses every member PUT
@@ -51,7 +57,7 @@ func NewOrganizationMemberResource() resource.Resource { return &organizationMem
 // (409 last_owner).
 type organizationMemberResource struct{ pd *providerData }
 
-// organizationMemberModel is the aether_organization_member state.
+// organizationMemberModel is the norkeel_organization_member state.
 type organizationMemberModel struct {
 	ID         types.String `tfsdk:"id"`
 	Email      types.String `tfsdk:"email"`
@@ -61,12 +67,12 @@ type organizationMemberModel struct {
 	CreatedAt  types.String `tfsdk:"created_at"`
 }
 
-// Metadata names the resource aether_organization_member.
+// Metadata names the resource norkeel_organization_member.
 func (r *organizationMemberResource) Metadata(_ context.Context, req resource.MetadataRequest, resp *resource.MetadataResponse) {
 	resp.TypeName = req.ProviderTypeName + "_organization_member"
 }
 
-// Schema defines aether_organization_member.
+// Schema defines norkeel_organization_member.
 func (r *organizationMemberResource) Schema(_ context.Context, _ resource.SchemaRequest, resp *resource.SchemaResponse) {
 	resp.Schema = schema.Schema{
 		MarkdownDescription: "A member of the provider's organization. " +
@@ -330,7 +336,7 @@ func (r *organizationMemberResource) guardLastOwner(ctx context.Context, id clie
 		return true, diags
 	}
 	diags.AddAttributeError(path.Root("role"), "Cannot remove the organization's last owner", lastOwnerRefusal+
-		". Add another owner first (in the Bridge, or with another aether_organization_member), or remove this membership in the Bridge.")
+		". Add another owner first (in the Bridge, or with another norkeel_organization_member), or remove this membership in the Bridge.")
 	return false, diags
 }
 

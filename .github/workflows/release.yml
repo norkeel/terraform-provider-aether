@@ -9,6 +9,9 @@ permissions:
 
 jobs:
   goreleaser:
+    # Only this repository releases: a fork has no signing key, and the
+    # registries list norkeel/norkeel from this repository alone.
+    if: github.repository == 'norkeel/terraform-provider-norkeel'
     runs-on: ubuntu-latest
     timeout-minutes: 45
     steps:

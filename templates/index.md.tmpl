@@ -5,11 +5,11 @@ description: Manage Norkeel Kubernetes clusters, access and registry with Terraf
 
 # Norkeel Provider
 
-~> **This provider has moved to `norkeel/norkeel`.** `plane-shift/aether` gets no new releases after 0.1.1 and stays installable. Moving recreates nothing; follow the [migration guide](https://registry.terraform.io/providers/norkeel/norkeel/latest/docs/guides/migrating-from-plane-shift-aether).
-
 Works with Terraform 1.5+ and OpenTofu 1.6+.
 
-**Terraform vs OpenTofu:** this release line (0.1.x) is published under the same address, `plane-shift/aether`, on both the Terraform Registry and the OpenTofu Registry, and behaves identically on both engines. Use `terraform` or `tofu` for every command shown in these docs.
+-> **Formerly `plane-shift/aether`.** Versions 0.1.x were published as `plane-shift/aether` with resources named `aether_*`. To move a configuration and its state without recreating anything, follow [Migrating from plane-shift/aether](guides/migrating-from-plane-shift-aether).
+
+**Terraform vs OpenTofu:** the provider is published under the same address, `norkeel/norkeel`, on both the Terraform Registry and the OpenTofu Registry, and behaves identically on both engines. Use `terraform` or `tofu` for every command shown in these docs.
 
 ## Prerequisite: an API token
 
@@ -31,7 +31,7 @@ An API token is not tied to the member who created it: removing that member, or 
 
 ## Endpoint
 
-The `endpoint` attribute (or `AETHER_ENDPOINT`) selects the API. It defaults to production, `https://api.norkeel.com`; use `https://dev.api.norkeel.com` for the dev environment.
+The `endpoint` attribute (or `NORKEEL_ENDPOINT`) selects the API. It defaults to production, `https://api.norkeel.com`; use `https://dev.api.norkeel.com` for the dev environment.
 
 ## Service status
 
