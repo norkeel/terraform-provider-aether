@@ -6,8 +6,8 @@
 
 Manage [Norkeel](https://bridge.norkeel.com) managed Kubernetes clusters, node pools,
 network policy, organization membership, webhooks, the container registry and the billing
-budget as code. The provider works with **Terraform 1.5+** and **OpenTofu 1.6+** and is
-published under the same address, `plane-shift/aether`, on both registries.
+budget as code. The provider works with **Terraform 1.5+** and **OpenTofu 1.6+**; this
+release line (0.1.x) is published under the same address, `plane-shift/aether`, on both registries.
 
 Full documentation for every resource and data source is in [`docs/`](docs/index.md)
 (rendered on the Terraform and OpenTofu registries).
