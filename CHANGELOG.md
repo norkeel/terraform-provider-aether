@@ -5,6 +5,11 @@ generated changelog is disabled (`.goreleaser.yml`).
 
 ## 0.1.1 (Unreleased)
 
+This is the last release published as `plane-shift/aether`. The provider moves
+to `norkeel/norkeel` (resources `norkeel_*`); this version keeps working, and
+moving recreates nothing. See the migration guide:
+https://registry.terraform.io/providers/norkeel/norkeel/latest/docs/guides/migrating-from-plane-shift-aether
+
 The Norkeel API now enforces organization roles on every request. No resource,
 data source or attribute changes; the provider keeps calling the same routes.
 
@@ -23,6 +28,9 @@ ENHANCEMENTS:
 
 NOTES:
 
+* provider: every plan and apply shows the warning `This provider has moved to
+  norkeel/norkeel`, which names the migration guide. It is a warning only;
+  nothing is refused. Checks that expect no warnings from a plan must allow it.
 * Diagnostics, attribute descriptions and the documentation now say Norkeel
   and the Bridge (the web console) where they said Aether and the portal.
   Wording only: the provider address, the `aether_*` resource and data source

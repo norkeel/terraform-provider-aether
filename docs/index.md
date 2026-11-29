@@ -5,9 +5,11 @@ description: Manage Norkeel Kubernetes clusters, access and registry with Terraf
 
 # Norkeel Provider
 
+~> **This provider has moved to `norkeel/norkeel`.** `plane-shift/aether` gets no new releases after 0.1.1 and stays installable. Moving recreates nothing; follow the [migration guide](https://registry.terraform.io/providers/norkeel/norkeel/latest/docs/guides/migrating-from-plane-shift-aether).
+
 Works with Terraform 1.5+ and OpenTofu 1.6+.
 
-**Terraform vs OpenTofu:** the provider is published under the same address, `plane-shift/aether`, on both the Terraform Registry and the OpenTofu Registry, and behaves identically on both engines. Use `terraform` or `tofu` for every command shown in these docs.
+**Terraform vs OpenTofu:** this release line (0.1.x) is published under the same address, `plane-shift/aether`, on both the Terraform Registry and the OpenTofu Registry, and behaves identically on both engines. Use `terraform` or `tofu` for every command shown in these docs.
 
 ## Prerequisite: an API token
 
