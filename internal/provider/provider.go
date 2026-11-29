@@ -181,7 +181,7 @@ func (p *norkeelProvider) Configure(ctx context.Context, req provider.ConfigureR
 		// across different HOSTNAMES, ignoring the port, and it cannot strip
 		// a header a RoundTripper adds afterwards.
 		CheckRedirect: func(req *http.Request, _ []*http.Request) error {
-			return fmt.Errorf("refusing to follow a redirect to %s: following one would send the API token to that host. If endpoint (or NORKEEL_ENDPOINT) names a former API host, change it to the current one (production is %s)", req.URL.Redacted(), defaultEndpoint)
+			return fmt.Errorf("refusing to follow a redirect to %s: following one would send the API token to that host. If endpoint (or NORKEEL_ENDPOINT, or AETHER_ENDPOINT when that is unset) names a former API host, change it to the current one (production is %s)", req.URL.Redacted(), defaultEndpoint)
 		},
 	}
 	c, err := client.NewClientWithResponses(endpoint, client.WithHTTPClient(httpClient))

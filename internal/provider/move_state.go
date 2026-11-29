@@ -34,7 +34,7 @@ func movedFromAether(ctx context.Context, r resource.Resource) []resource.StateM
 		target := resp.TargetState.Schema
 		if req.SourceSchemaVersion != target.GetVersion() {
 			resp.Diagnostics.AddError("Cannot move "+req.SourceTypeName,
-				fmt.Sprintf("The state of %s has schema version %d; this provider moves version %d only. Run a plan and apply with the provider that wrote the state, then move.",
+				fmt.Sprintf("The state of %s has schema version %d; this provider moves version %d only, so a `moved` block cannot take it. Remove it from the state and import it under its new name instead.",
 					req.SourceTypeName, req.SourceSchemaVersion, target.GetVersion()))
 			return
 		}

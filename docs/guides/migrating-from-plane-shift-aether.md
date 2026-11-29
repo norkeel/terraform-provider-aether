@@ -52,7 +52,7 @@ Commands use `terraform`; with OpenTofu run `tofu` instead.
    perl -pi -e 's/\baether_(?=[a-z])/norkeel_/g' *.tf
    ```
 
-   Review the diff: the command also renames anything else that starts with `aether_`, such as a variable named `aether_api_token`, which is harmless but may not be what you want.
+   Review the diff: the command also renames anything else that starts with `aether_`, such as a variable named `aether_api_token` and any string value such as `name = "aether_prod"`. A renamed variable is harmless, but a renamed attribute value can make the plan replace or change the object, so revert those.
 
 3. **Add a `moved` block for every managed resource.** Data sources need none. This writes the blocks for the root module into `moved.tf`:
 
