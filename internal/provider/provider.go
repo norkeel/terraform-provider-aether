@@ -24,6 +24,17 @@ import (
 
 const defaultEndpoint = "https://api.norkeel.com"
 
+// movedSummary and movedDetail announce the successor address on every plan
+// and apply (Configure does not run on validate or init).
+// plane-shift/aether is frozen at 0.1.x; nothing else in this release line
+// tells a practitioner where the provider went.
+const (
+	movedSummary = "This provider has moved to norkeel/norkeel"
+	movedDetail  = "plane-shift/aether gets no new releases after 0.1.1. New releases are published as norkeel/norkeel on the Terraform Registry and the OpenTofu Registry, with resources named norkeel_* instead of aether_*. " +
+		"This version keeps working; moving needs no resource to be recreated. Migration guide: " +
+		"https://registry.terraform.io/providers/norkeel/norkeel/latest/docs/guides/migrating-from-plane-shift-aether"
+)
+
 // providerData is what every resource and data source receives from Configure.
 type providerData struct {
 	Client *client.ClientWithResponses
@@ -85,6 +96,7 @@ func (p *aetherProvider) Schema(_ context.Context, _ provider.SchemaRequest, res
 }
 
 func (p *aetherProvider) Configure(ctx context.Context, req provider.ConfigureRequest, resp *provider.ConfigureResponse) {
+	resp.Diagnostics.AddWarning(movedSummary, movedDetail)
 	var cfg providerModel
 	resp.Diagnostics.Append(req.Config.Get(ctx, &cfg)...)
 	if resp.Diagnostics.HasError() {

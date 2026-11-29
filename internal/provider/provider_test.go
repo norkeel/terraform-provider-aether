@@ -128,6 +128,19 @@ func TestConfigure_ResolvesTheSingleOrganization(t *testing.T) {
 	}
 }
 
+func TestConfigure_WarnsThatTheProviderMoved(t *testing.T) {
+	api := fakeapi.New(t)
+	api.AddOrg(orgAcme, "Acme", "acme")
+	resp, _ := configure(t, api.URL(), api.Token(), "")
+	if resp.Diagnostics.HasError() {
+		t.Fatalf("diagnostics: %v", resp.Diagnostics)
+	}
+	w := resp.Diagnostics.Warnings()
+	if len(w) != 1 || w[0].Summary() != movedSummary || w[0].Detail() != movedDetail {
+		t.Fatalf("warnings = %v, want the one move notice", w)
+	}
+}
+
 func TestConfigure_ExplicitOrganizationIsValidatedNotListed(t *testing.T) {
 	api := fakeapi.New(t)
 	api.AddOrg(orgAcme, "Acme", "acme")

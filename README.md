@@ -1,5 +1,9 @@
 # Terraform / OpenTofu provider for Norkeel
 
+> **This provider has moved to `norkeel/norkeel`.** `plane-shift/aether` gets no new releases
+> after 0.1.1 and stays installable. Moving recreates nothing; follow the
+> [migration guide](https://registry.terraform.io/providers/norkeel/norkeel/latest/docs/guides/migrating-from-plane-shift-aether).
+
 Manage [Norkeel](https://bridge.norkeel.com) managed Kubernetes clusters, node pools,
 network policy, organization membership, webhooks, the container registry and the billing
 budget as code. The provider works with **Terraform 1.5+** and **OpenTofu 1.6+** and is
