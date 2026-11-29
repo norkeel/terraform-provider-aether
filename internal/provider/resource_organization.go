@@ -17,18 +17,24 @@ import (
 	"github.com/hashicorp/terraform-plugin-framework/schema/validator"
 	"github.com/hashicorp/terraform-plugin-framework/types"
 
-	"github.com/plane-shift/terraform-provider-aether/internal/client"
+	"github.com/norkeel/terraform-provider-norkeel/internal/client"
 )
 
 var (
 	_ resource.Resource                = &organizationResource{}
 	_ resource.ResourceWithConfigure   = &organizationResource{}
 	_ resource.ResourceWithImportState = &organizationResource{}
+	_ resource.ResourceWithMoveState   = &organizationResource{}
 	_ resource.ResourceWithModifyPlan  = &organizationResource{}
 )
 
-// NewOrganizationResource returns the aether_organization resource.
+// NewOrganizationResource returns the norkeel_organization resource.
 func NewOrganizationResource() resource.Resource { return &organizationResource{} }
+
+// MoveState accepts `moved` blocks from the plane-shift/aether name.
+func (r *organizationResource) MoveState(ctx context.Context) []resource.StateMover {
+	return movedFromAether(ctx, r)
+}
 
 // organizationResource manages the settings of the provider's own
 // organization. It is IMPORT-ONLY: organizations are created at registration
@@ -36,7 +42,7 @@ func NewOrganizationResource() resource.Resource { return &organizationResource{
 // forgets it. Every operation is at most one request; nothing is waited for.
 type organizationResource struct{ pd *providerData }
 
-// organizationModel is the aether_organization state.
+// organizationModel is the norkeel_organization state.
 type organizationModel struct {
 	ID           types.String `tfsdk:"id"`
 	Name         types.String `tfsdk:"name"`
@@ -52,7 +58,7 @@ type organizationModel struct {
 // The API does NOT apply it on PUT, so the provider does.
 var slugPattern = regexp.MustCompile(`^[a-z0-9][a-z0-9-]{1,61}[a-z0-9]$`)
 
-// Metadata names the resource aether_organization.
+// Metadata names the resource norkeel_organization.
 func (r *organizationResource) Metadata(_ context.Context, req resource.MetadataRequest, resp *resource.MetadataResponse) {
 	resp.TypeName = req.ProviderTypeName + "_organization"
 }
@@ -66,10 +72,10 @@ func managedString(desc string, validators ...validator.String) schema.StringAtt
 		Validators:    validators}
 }
 
-// Schema defines aether_organization.
+// Schema defines norkeel_organization.
 func (r *organizationResource) Schema(_ context.Context, _ resource.SchemaRequest, resp *resource.SchemaResponse) {
 	resp.Schema = schema.Schema{
-		MarkdownDescription: "The settings of the provider's organization. Organizations are created at registration, so this resource cannot create one: import it (`terraform import aether_organization.<name> <organization id>`). " +
+		MarkdownDescription: "The settings of the provider's organization. Organizations are created at registration, so this resource cannot create one: import it (`terraform import norkeel_organization.<name> <organization id>`). " +
 			"Destroy only forgets the organization; it is never deleted. " +
 			"Removing `name`, `billing_email` or `vat_id` from the configuration stops managing it and keeps the stored value; set it to `\"\"` to clear it (`name` cannot be cleared).",
 		Attributes: map[string]schema.Attribute{
@@ -145,7 +151,7 @@ func (r *organizationResource) ModifyPlan(ctx context.Context, req resource.Modi
 // makes no request.
 func (r *organizationResource) Create(_ context.Context, _ resource.CreateRequest, resp *resource.CreateResponse) {
 	resp.Diagnostics.AddError("Organizations are created at registration",
-		"Import your organization instead: terraform import aether_organization.<name> <organization id> (data.aether_organization exposes the id).")
+		"Import your organization instead: terraform import norkeel_organization.<name> <organization id> (data.norkeel_organization exposes the id).")
 }
 
 // Read refreshes the organization. 404 removes it from state; every other

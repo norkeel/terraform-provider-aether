@@ -1,4 +1,7 @@
 version: 2
+# Pinned rather than taken from the checkout's directory or remote: the
+# registries match archive and checksum names against the repository name.
+project_name: terraform-provider-norkeel
 before:
   hooks: [go mod tidy]
 builds:

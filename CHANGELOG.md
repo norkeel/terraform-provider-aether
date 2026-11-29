@@ -3,6 +3,36 @@
 Release notes for the GitHub Release are written from this file; GoReleaser's
 generated changelog is disabled (`.goreleaser.yml`).
 
+## 0.2.0 (Unreleased)
+
+The provider is now published as `norkeel/norkeel`, from the repository
+`norkeel/terraform-provider-norkeel`. `plane-shift/aether` stays installable
+and gets no new releases after 0.1.1. Moving a configuration recreates
+nothing; see the guide
+[Migrating from plane-shift/aether](docs/guides/migrating-from-plane-shift-aether.md).
+
+BREAKING CHANGES:
+
+* provider: the source address is `norkeel/norkeel` and the provider block is
+  `provider "norkeel"`.
+* Every resource and data source is renamed from `aether_<name>` to
+  `norkeel_<name>`, for example `aether_cluster` to `norkeel_cluster`.
+  Attributes, ids and import ids are unchanged.
+* provider: the environment variables are `NORKEEL_API_TOKEN`,
+  `NORKEEL_ENDPOINT` and `NORKEEL_ORGANIZATION_ID`. The `AETHER_*` names are
+  still read when the `NORKEEL_*` one is unset.
+
+ENHANCEMENTS:
+
+* Every resource accepts a `moved` block from its `aether_<name>` address in
+  state written by `plane-shift/aether` (Terraform 1.8+ and OpenTofu), so the
+  move keeps every object and every value in state, including secrets the API
+  returns only on creation.
+
+NOTES:
+
+* The provider's HTTP User-Agent is `terraform-provider-norkeel`.
+
 ## 0.1.1 (Unreleased)
 
 This is the last release published as `plane-shift/aether`. The provider moves

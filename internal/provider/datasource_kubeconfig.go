@@ -14,12 +14,12 @@ import (
 	"github.com/hashicorp/terraform-plugin-framework/schema/validator"
 	"github.com/hashicorp/terraform-plugin-framework/types"
 
-	"github.com/plane-shift/terraform-provider-aether/internal/provider/apierr"
+	"github.com/norkeel/terraform-provider-norkeel/internal/provider/apierr"
 )
 
 var _ datasource.DataSourceWithConfigure = &kubeconfigDataSource{}
 
-// NewKubeconfigDataSource returns data.aether_kubeconfig.
+// NewKubeconfigDataSource returns data.norkeel_kubeconfig.
 func NewKubeconfigDataSource() datasource.DataSource { return &kubeconfigDataSource{} }
 
 type kubeconfigDataSource struct{ pd *providerData }

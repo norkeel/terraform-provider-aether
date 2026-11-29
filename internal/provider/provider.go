@@ -17,23 +17,12 @@ import (
 	"github.com/hashicorp/terraform-plugin-framework/resource"
 	"github.com/hashicorp/terraform-plugin-framework/types"
 
-	"github.com/plane-shift/terraform-provider-aether/internal/client"
-	"github.com/plane-shift/terraform-provider-aether/internal/provider/apierr"
-	"github.com/plane-shift/terraform-provider-aether/internal/provider/transport"
+	"github.com/norkeel/terraform-provider-norkeel/internal/client"
+	"github.com/norkeel/terraform-provider-norkeel/internal/provider/apierr"
+	"github.com/norkeel/terraform-provider-norkeel/internal/provider/transport"
 )
 
 const defaultEndpoint = "https://api.norkeel.com"
-
-// movedSummary and movedDetail announce the successor address on every plan
-// and apply (Configure does not run on validate or init).
-// plane-shift/aether is frozen at 0.1.x; nothing else in this release line
-// tells a practitioner where the provider went.
-const (
-	movedSummary = "This provider has moved to norkeel/norkeel"
-	movedDetail  = "plane-shift/aether gets no new releases after 0.1.1. New releases are published as norkeel/norkeel on the Terraform Registry and the OpenTofu Registry, with resources named norkeel_* instead of aether_*. " +
-		"This version keeps working; moving needs no resource to be recreated. Migration guide: " +
-		"https://registry.terraform.io/providers/norkeel/norkeel/latest/docs/guides/migrating-from-plane-shift-aether"
-)
 
 // providerData is what every resource and data source receives from Configure.
 type providerData struct {
@@ -49,7 +38,7 @@ type providerData struct {
 	// state is data from outside this process.
 	orgID client.OrgID
 	// ownerDeleteMu serialises the last-owner guard + DELETE of owner
-	// memberships (aether_organization_member). One provider process serves
+	// memberships (norkeel_organization_member). One provider process serves
 	// one Terraform run, so this stops parallel owner deletes in a run from
 	// each seeing the other as "another owner"; it cannot reach the Bridge
 	// or another run (the API refuses that case itself with 409 last_owner
@@ -58,7 +47,7 @@ type providerData struct {
 	ownerDeleteMu sync.Mutex
 }
 
-type aetherProvider struct{ version string }
+type norkeelProvider struct{ version string }
 
 type providerModel struct {
 	APIToken       types.String `tfsdk:"api_token"`
@@ -67,36 +56,35 @@ type providerModel struct {
 }
 
 func New(version string) func() provider.Provider {
-	return func() provider.Provider { return &aetherProvider{version: version} }
+	return func() provider.Provider { return &norkeelProvider{version: version} }
 }
 
-func (p *aetherProvider) Metadata(_ context.Context, _ provider.MetadataRequest, resp *provider.MetadataResponse) {
-	resp.TypeName = "aether"
+func (p *norkeelProvider) Metadata(_ context.Context, _ provider.MetadataRequest, resp *provider.MetadataResponse) {
+	resp.TypeName = "norkeel"
 	resp.Version = p.version
 }
 
-func (p *aetherProvider) Schema(_ context.Context, _ provider.SchemaRequest, resp *provider.SchemaResponse) {
+func (p *norkeelProvider) Schema(_ context.Context, _ provider.SchemaRequest, resp *provider.SchemaResponse) {
 	resp.Schema = schema.Schema{
 		MarkdownDescription: "Manage Norkeel Kubernetes clusters, access and registry. Create an API token in the Bridge first; the token belongs to one organization, which the provider uses for every resource.",
 		Attributes: map[string]schema.Attribute{
 			"api_token": schema.StringAttribute{
 				Optional: true, Sensitive: true,
-				MarkdownDescription: "API token created in the Bridge (`norkeel_…`; tokens created before the rename start with `aether_` and keep working). Falls back to `AETHER_API_TOKEN`.",
+				MarkdownDescription: "API token created in the Bridge (`norkeel_…`; tokens created before the rename start with `aether_` and keep working). Falls back to `NORKEEL_API_TOKEN` (or `AETHER_API_TOKEN`).",
 			},
 			"endpoint": schema.StringAttribute{
 				Optional:            true,
-				MarkdownDescription: "API base URL. Defaults to `" + defaultEndpoint + "`; falls back to `AETHER_ENDPOINT`. Must be `https`, or `http` with a loopback host (`localhost` or a loopback IP) — the API token is sent on every request, so plain `http` to any other host is refused rather than leaking the credential in cleartext.",
+				MarkdownDescription: "API base URL. Defaults to `" + defaultEndpoint + "`; falls back to `NORKEEL_ENDPOINT` (or `AETHER_ENDPOINT`). Must be `https`, or `http` with a loopback host (`localhost` or a loopback IP) — the API token is sent on every request, so plain `http` to any other host is refused rather than leaking the credential in cleartext.",
 			},
 			"organization_id": schema.StringAttribute{
 				Optional:            true,
-				MarkdownDescription: "Organization the token belongs to. Optional: resolved automatically when the token sees exactly one organization. Falls back to `AETHER_ORGANIZATION_ID`.",
+				MarkdownDescription: "Organization the token belongs to. Optional: resolved automatically when the token sees exactly one organization. Falls back to `NORKEEL_ORGANIZATION_ID` (or `AETHER_ORGANIZATION_ID`).",
 			},
 		},
 	}
 }
 
-func (p *aetherProvider) Configure(ctx context.Context, req provider.ConfigureRequest, resp *provider.ConfigureResponse) {
-	resp.Diagnostics.AddWarning(movedSummary, movedDetail)
+func (p *norkeelProvider) Configure(ctx context.Context, req provider.ConfigureRequest, resp *provider.ConfigureResponse) {
 	var cfg providerModel
 	resp.Diagnostics.Append(req.Config.Get(ctx, &cfg)...)
 	if resp.Diagnostics.HasError() {
@@ -114,27 +102,27 @@ func (p *aetherProvider) Configure(ctx context.Context, req provider.ConfigureRe
 		value types.String
 		env   string
 	}{
-		{"api_token", cfg.APIToken, "AETHER_API_TOKEN"},
-		{"endpoint", cfg.Endpoint, "AETHER_ENDPOINT"},
-		{"organization_id", cfg.OrganizationID, "AETHER_ORGANIZATION_ID"},
+		{"api_token", cfg.APIToken, envAPIToken},
+		{"endpoint", cfg.Endpoint, envEndpoint},
+		{"organization_id", cfg.OrganizationID, envOrganizationID},
 	} {
 		if u.value.IsUnknown() {
 			resp.Diagnostics.AddAttributeError(path.Root(u.attr),
 				"Unknown configuration value for "+u.attr,
 				fmt.Sprintf("The provider cannot create the Norkeel API client: %s is not yet known at configure time. "+
-					"Either target apply the source of the value first, set the value statically, or use the %s environment variable.", u.attr, u.env))
+					"Either target apply the source of the value first, set the value statically, or use the %s environment variable.", u.attr, envPrefix+u.env))
 		}
 	}
 	if resp.Diagnostics.HasError() {
 		return
 	}
 
-	token := firstNonEmpty(cfg.APIToken.ValueString(), os.Getenv("AETHER_API_TOKEN"))
-	endpoint := firstNonEmpty(cfg.Endpoint.ValueString(), os.Getenv("AETHER_ENDPOINT"), defaultEndpoint)
-	orgID := firstNonEmpty(cfg.OrganizationID.ValueString(), os.Getenv("AETHER_ORGANIZATION_ID"))
+	token := firstNonEmpty(cfg.APIToken.ValueString(), getenv(envAPIToken))
+	endpoint := firstNonEmpty(cfg.Endpoint.ValueString(), getenv(envEndpoint), defaultEndpoint)
+	orgID := firstNonEmpty(cfg.OrganizationID.ValueString(), getenv(envOrganizationID))
 	if token == "" {
 		resp.Diagnostics.AddAttributeError(path.Root("api_token"), "Missing API token",
-			"Set api_token in the provider block or the AETHER_API_TOKEN environment variable. Tokens are created in the Bridge, the Norkeel web console (Settings → API Tokens).")
+			"Set api_token in the provider block or the NORKEEL_API_TOKEN environment variable. Tokens are created in the Bridge, the Norkeel web console (Settings → API Tokens).")
 		return
 	}
 
@@ -193,7 +181,7 @@ func (p *aetherProvider) Configure(ctx context.Context, req provider.ConfigureRe
 		// across different HOSTNAMES, ignoring the port, and it cannot strip
 		// a header a RoundTripper adds afterwards.
 		CheckRedirect: func(req *http.Request, _ []*http.Request) error {
-			return fmt.Errorf("refusing to follow a redirect to %s: following one would send the API token to that host. If endpoint (or AETHER_ENDPOINT) names a former API host, change it to the current one (production is %s)", req.URL.Redacted(), defaultEndpoint)
+			return fmt.Errorf("refusing to follow a redirect to %s: following one would send the API token to that host. If endpoint (or NORKEEL_ENDPOINT, or AETHER_ENDPOINT when that is unset) names a former API host, change it to the current one (production is %s)", req.URL.Redacted(), defaultEndpoint)
 		},
 	}
 	c, err := client.NewClientWithResponses(endpoint, client.WithHTTPClient(httpClient))
@@ -283,14 +271,14 @@ func (p *aetherProvider) Configure(ctx context.Context, req provider.ConfigureRe
 	resp.DataSourceData = data
 }
 
-func (p *aetherProvider) Resources(context.Context) []func() resource.Resource {
+func (p *norkeelProvider) Resources(context.Context) []func() resource.Resource {
 	return []func() resource.Resource{NewClusterResource, NewNodePoolResource, NewClusterNetworkResource,
 		NewOrganizationResource, NewOrganizationMemberResource, NewWebhookResource,
 		NewRegistryResource, NewRegistryRobotAccountResource, NewRegistryCleanupPolicyResource,
 		NewBillingBudgetResource}
 }
 
-func (p *aetherProvider) DataSources(context.Context) []func() datasource.DataSource {
+func (p *norkeelProvider) DataSources(context.Context) []func() datasource.DataSource {
 	return []func() datasource.DataSource{
 		// Task 13 — cluster-scoped
 		NewOrganizationDataSource, NewRegionsDataSource, NewK8sVersionsDataSource,
@@ -310,6 +298,22 @@ func (p *aetherProvider) DataSources(context.Context) []func() datasource.DataSo
 		NewCostBreakdownDataSource,
 		NewInvoicesDataSource,
 	}
+}
+
+// The environment variables Configure falls back to, without their prefix.
+const (
+	envPrefix         = "NORKEEL_"
+	legacyEnvPrefix   = "AETHER_"
+	envAPIToken       = "API_TOKEN"
+	envEndpoint       = "ENDPOINT"
+	envOrganizationID = "ORGANIZATION_ID"
+)
+
+// getenv reads NORKEEL_<name>, falling back to AETHER_<name>: the names the
+// provider read while it was published as plane-shift/aether. The fallback
+// lets a migrated configuration keep its CI secrets until they are renamed.
+func getenv(name string) string {
+	return firstNonEmpty(os.Getenv(envPrefix+name), os.Getenv(legacyEnvPrefix+name))
 }
 
 // endpointIsSafe reports whether the token may be sent to this endpoint.

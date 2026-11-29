@@ -14,7 +14,7 @@ import (
 	"github.com/hashicorp/terraform-plugin-framework/tfsdk"
 	"github.com/hashicorp/terraform-plugin-go/tftypes"
 
-	"github.com/plane-shift/terraform-provider-aether/internal/provider/fakeapi"
+	"github.com/norkeel/terraform-provider-norkeel/internal/provider/fakeapi"
 )
 
 // The generated client types every organization id as openapi_types.UUID
@@ -28,6 +28,16 @@ const (
 	orgUnseen    = "33333333-3333-4333-8333-333333333333" // never registered on the fake
 )
 
+// clearProviderEnv blanks every variable Configure falls back to, the
+// NORKEEL_* names and the AETHER_* ones it still reads.
+func clearProviderEnv(t *testing.T) {
+	t.Helper()
+	for _, name := range []string{envAPIToken, envEndpoint, envOrganizationID} {
+		t.Setenv(envPrefix+name, "")
+		t.Setenv(legacyEnvPrefix+name, "")
+	}
+}
+
 func configure(t *testing.T, endpoint, token, orgID string) (provider.ConfigureResponse, *providerData) {
 	t.Helper()
 	// A developer's own shell may export any of these three for unrelated
@@ -35,9 +45,7 @@ func configure(t *testing.T, endpoint, token, orgID string) (provider.ConfigureR
 	// the env vars as a fallback, so leaving them alone here would let a
 	// value that has nothing to do with THIS test decide which path
 	// Configure takes - non-deterministic, and only on some machines.
-	t.Setenv("AETHER_API_TOKEN", "")
-	t.Setenv("AETHER_ENDPOINT", "")
-	t.Setenv("AETHER_ORGANIZATION_ID", "")
+	clearProviderEnv(t)
 	p := New("test")()
 	schemaResp := provider.SchemaResponse{}
 	p.Schema(context.Background(), provider.SchemaRequest{}, &schemaResp)
@@ -81,9 +89,7 @@ func configureRaw(t *testing.T, api *fakeapi.Server, apiToken, orgID tftypes.Val
 	// Same rationale as configure(): an unknown attribute's ValueString() is
 	// "", indistinguishable from a leaked env fallback unless the env is
 	// pinned to empty for the duration of this call.
-	t.Setenv("AETHER_API_TOKEN", "")
-	t.Setenv("AETHER_ENDPOINT", "")
-	t.Setenv("AETHER_ORGANIZATION_ID", "")
+	clearProviderEnv(t)
 	p := New("test")()
 	schemaResp := provider.SchemaResponse{}
 	p.Schema(context.Background(), provider.SchemaRequest{}, &schemaResp)
@@ -125,19 +131,6 @@ func TestConfigure_ResolvesTheSingleOrganization(t *testing.T) {
 	// nothing reads orgID until a resource does, so pin the invariant here.
 	if pd.orgID.String() != pd.OrgID {
 		t.Fatalf("orgID = %s, OrgID = %s: the two forms disagree", pd.orgID, pd.OrgID)
-	}
-}
-
-func TestConfigure_WarnsThatTheProviderMoved(t *testing.T) {
-	api := fakeapi.New(t)
-	api.AddOrg(orgAcme, "Acme", "acme")
-	resp, _ := configure(t, api.URL(), api.Token(), "")
-	if resp.Diagnostics.HasError() {
-		t.Fatalf("diagnostics: %v", resp.Diagnostics)
-	}
-	w := resp.Diagnostics.Warnings()
-	if len(w) != 1 || w[0].Summary() != movedSummary || w[0].Detail() != movedDetail {
-		t.Fatalf("warnings = %v, want the one move notice", w)
 	}
 }
 
@@ -315,15 +308,14 @@ func TestConfigure_BadTokenIsOneProviderLevelError(t *testing.T) {
 	}
 }
 
-func TestConfigure_ReadsEnvironment(t *testing.T) {
-	api := fakeapi.New(t)
-	api.AddOrg(orgAcme, "A", "a")
-	t.Setenv("AETHER_API_TOKEN", api.Token())
-	t.Setenv("AETHER_ENDPOINT", api.URL())
-	// A developer's exported AETHER_ORGANIZATION_ID must not flip this test
-	// onto the explicit-org path - pin it empty so the test always exercises
-	// the token-derives-the-org behavior it's named for.
-	t.Setenv("AETHER_ORGANIZATION_ID", "")
+// configureFromEnv runs Configure with an empty provider block and only the
+// given environment variables set, so every value comes from them.
+func configureFromEnv(t *testing.T, env map[string]string) provider.ConfigureResponse {
+	t.Helper()
+	clearProviderEnv(t)
+	for k, v := range env {
+		t.Setenv(k, v)
+	}
 	p := New("test")()
 	schemaResp := provider.SchemaResponse{}
 	p.Schema(context.Background(), provider.SchemaRequest{}, &schemaResp)
@@ -333,7 +325,45 @@ func TestConfigure_ReadsEnvironment(t *testing.T) {
 		"api_token": tftypes.NewValue(tftypes.String, nil), "endpoint": tftypes.NewValue(tftypes.String, nil), "organization_id": tftypes.NewValue(tftypes.String, nil),
 	})
 	resp := provider.ConfigureResponse{}
-	p.Configure(context.Background(), provider.ConfigureRequest{Config: tfsdk.Config{Raw: raw, Schema: schemaResp.Schema}}, &resp)
+	callConfigure(t, p, provider.ConfigureRequest{Config: tfsdk.Config{Raw: raw, Schema: schemaResp.Schema}}, &resp)
+	return resp
+}
+
+// Only the token and endpoint are set: a developer's exported organization
+// id must not flip this test onto the explicit-org path.
+func TestConfigure_ReadsEnvironment(t *testing.T) {
+	api := fakeapi.New(t)
+	api.AddOrg(orgAcme, "A", "a")
+	resp := configureFromEnv(t, map[string]string{"NORKEEL_API_TOKEN": api.Token(), "NORKEEL_ENDPOINT": api.URL()})
+	if resp.Diagnostics.HasError() {
+		t.Fatalf("diagnostics: %v", resp.Diagnostics)
+	}
+}
+
+// The AETHER_* names are what plane-shift/aether read; a configuration moved
+// to norkeel/norkeel keeps working with them until its secrets are renamed.
+func TestConfigure_FallsBackToTheAetherEnvironmentNames(t *testing.T) {
+	api := fakeapi.New(t)
+	api.AddOrg(orgAcme, "A", "a")
+	resp := configureFromEnv(t, map[string]string{
+		"AETHER_API_TOKEN": api.Token(), "AETHER_ENDPOINT": api.URL(), "AETHER_ORGANIZATION_ID": orgAcme,
+	})
+	if resp.Diagnostics.HasError() {
+		t.Fatalf("diagnostics: %v", resp.Diagnostics)
+	}
+	if pd, _ := resp.ResourceData.(*providerData); pd == nil || pd.OrgID != orgAcme {
+		t.Fatalf("OrgID = %+v, want %s from AETHER_ORGANIZATION_ID", pd, orgAcme)
+	}
+}
+
+func TestConfigure_NorkeelEnvironmentNamesWinOverAether(t *testing.T) {
+	api := fakeapi.New(t)
+	api.AddOrg(orgAcme, "A", "a")
+	resp := configureFromEnv(t, map[string]string{
+		"NORKEEL_API_TOKEN": api.Token(), "NORKEEL_ENDPOINT": api.URL(),
+		// Both stale: either one being read would fail Configure.
+		"AETHER_API_TOKEN": "aether_" + strings.Repeat("z", 64), "AETHER_ENDPOINT": "http://203.0.113.5",
+	})
 	if resp.Diagnostics.HasError() {
 		t.Fatalf("diagnostics: %v", resp.Diagnostics)
 	}
@@ -450,7 +480,7 @@ func TestConfigure_UnknownValuesAreRejected(t *testing.T) {
 }
 
 // TestConfigure_DoesNotLeakADevelopersExportedToken pins why the configure
-// helper must reset AETHER_API_TOKEN/AETHER_ENDPOINT/AETHER_ORGANIZATION_ID
+// helper must reset NORKEEL_API_TOKEN/NORKEEL_ENDPOINT/NORKEEL_ORGANIZATION_ID
 // to "" itself: without that, a value a developer happens to have exported
 // in their own shell silently satisfies firstNonEmpty() instead of the
 // blank api_token this test passes, and the assertion below can no longer
@@ -458,13 +488,13 @@ func TestConfigure_UnknownValuesAreRejected(t *testing.T) {
 // whatever was in the environment when `go test` ran".
 func TestConfigure_DoesNotLeakADevelopersExportedToken(t *testing.T) {
 	api := fakeapi.New(t)
-	t.Setenv("AETHER_API_TOKEN", "aether_"+strings.Repeat("z", 64)) // wrong, but non-empty
+	t.Setenv("NORKEEL_API_TOKEN", "aether_"+strings.Repeat("z", 64)) // wrong, but non-empty
 	resp, _ := configure(t, api.URL(), "", "")
 	if !resp.Diagnostics.HasError() {
 		t.Fatal("expected an error")
 	}
 	if got := resp.Diagnostics.Errors()[0].Summary(); got != "Missing API token" {
-		t.Fatalf("summary = %q, want %q - a leaked exported AETHER_API_TOKEN reached the API instead of being rejected as absent", got, "Missing API token")
+		t.Fatalf("summary = %q, want %q - a leaked exported NORKEEL_API_TOKEN reached the API instead of being rejected as absent", got, "Missing API token")
 	}
 }
 

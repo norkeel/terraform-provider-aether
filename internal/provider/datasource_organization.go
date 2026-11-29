@@ -9,12 +9,12 @@ import (
 	"github.com/hashicorp/terraform-plugin-framework/diag"
 	"github.com/hashicorp/terraform-plugin-framework/path"
 
-	"github.com/plane-shift/terraform-provider-aether/internal/provider/apierr"
+	"github.com/norkeel/terraform-provider-norkeel/internal/provider/apierr"
 )
 
 var _ datasource.DataSourceWithConfigure = &organizationDataSource{}
 
-// NewOrganizationDataSource returns data.aether_organization.
+// NewOrganizationDataSource returns data.norkeel_organization.
 func NewOrganizationDataSource() datasource.DataSource { return &organizationDataSource{} }
 
 type organizationDataSource struct{ pd *providerData }

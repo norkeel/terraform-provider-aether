@@ -21,18 +21,24 @@ import (
 	"github.com/hashicorp/terraform-plugin-framework/schema/validator"
 	"github.com/hashicorp/terraform-plugin-framework/types"
 
-	"github.com/plane-shift/terraform-provider-aether/internal/client"
+	"github.com/norkeel/terraform-provider-norkeel/internal/client"
 )
 
 var (
 	_ resource.Resource                = &webhookResource{}
 	_ resource.ResourceWithConfigure   = &webhookResource{}
 	_ resource.ResourceWithImportState = &webhookResource{}
+	_ resource.ResourceWithMoveState   = &webhookResource{}
 	_ resource.ResourceWithModifyPlan  = &webhookResource{}
 )
 
-// NewWebhookResource returns the aether_webhook resource.
+// NewWebhookResource returns the norkeel_webhook resource.
 func NewWebhookResource() resource.Resource { return &webhookResource{} }
+
+// MoveState accepts `moved` blocks from the plane-shift/aether name.
+func (r *webhookResource) MoveState(ctx context.Context) []resource.StateMover {
+	return movedFromAether(ctx, r)
+}
 
 // webhookResource manages one outbound webhook of the provider's
 // organization. Every operation is a single request except a create with
@@ -41,7 +47,7 @@ func NewWebhookResource() resource.Resource { return &webhookResource{} }
 // (T10-11).
 type webhookResource struct{ pd *providerData }
 
-// webhookModel is the aether_webhook state; tfsdk tags are the attribute names.
+// webhookModel is the norkeel_webhook state; tfsdk tags are the attribute names.
 type webhookModel struct {
 	ID           types.String `tfsdk:"id"`
 	URL          types.String `tfsdk:"url"`
@@ -54,12 +60,12 @@ type webhookModel struct {
 	UpdatedAt    types.String `tfsdk:"updated_at"`
 }
 
-// Metadata names the resource aether_webhook.
+// Metadata names the resource norkeel_webhook.
 func (r *webhookResource) Metadata(_ context.Context, req resource.MetadataRequest, resp *resource.MetadataResponse) {
 	resp.TypeName = req.ProviderTypeName + "_webhook"
 }
 
-// Schema defines aether_webhook.
+// Schema defines norkeel_webhook.
 func (r *webhookResource) Schema(_ context.Context, _ resource.SchemaRequest, resp *resource.SchemaResponse) {
 	resp.Schema = schema.Schema{
 		MarkdownDescription: "An outbound webhook of the provider's organization: the platform POSTs signed event payloads to `url`. An organization can hold at most 10 webhooks, disabled ones included; the 11th is refused by the API. " +
